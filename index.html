@@ -17,6 +17,7 @@ main{max-width:980px;margin:auto;padding:16px}section{display:none}section.on{di
 .num{font:700 2rem Georgia,serif;color:var(--g)}h2{font:700 1.15rem Georgia,serif;margin:16px 0 8px}
 input,select,button{font:inherit;color:inherit}input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
 button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 12px}button.p{background:var(--g);border-color:var(--g);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,[data-pin]:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 label{display:block;font-size:.85rem;color:var(--mut)}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.mut{color:var(--mut);font-size:.85rem}.warn{color:var(--warn);font-weight:600}
 .bar{height:9px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--g)}
 svg{width:100%;height:340px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:crosshair}
@@ -24,15 +25,15 @@ svg{width:100%;height:340px;background:var(--card);border:1px solid var(--line);
 #msg{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--head);color:#fff;padding:10px;border-radius:8px;display:none;text-align:center}
 @media print{header,nav,button,#msg{display:none!important}}
 </style></head><body>
-<header><h1>🌳 Smart Afforestation Management System</h1><p>Plant Trees, Protect Nature, Build a Greener Future. Tumakuru, Karnataka</p><nav id="nav"></nav></header>
+<header><h1>🌳 Smart Afforestation Management System</h1><p>Plant Trees, Protect Nature, Build a Greener Future. Tumakuru, Karnataka</p><nav id="nav" aria-label="Main navigation"></nav></header>
 <main>
 <section id="dashboard"><div class="grid" id="stats"></div><h2>Growth status</h2><div class="box" id="chart"></div><h2>Needs watering</h2><div id="due"></div></section>
 
 <section id="register"><h2 id="ftitle">Register a plantation</h2><form id="f" class="box">
 <div class="grid">
 <label>Tree species<input name="species" required list="sp"></label><datalist id="sp"><option>Neem<option>Honge (Pongamia)<option>Peepal<option>Banyan<option>Tamarind<option>Teak<option>Sandalwood<option>Jamun</datalist>
-<label>Trees planted<input name="count" type="number" min="1" required></label>
-<label>Trees surviving<input name="alive" type="number" min="0" placeholder="Same as planted"></label>
+<label>Trees planted<input name="count" type="number" min="1" step="1" required></label>
+<label>Trees surviving<input name="alive" type="number" min="0" step="1" placeholder="Same as planted"></label>
 <label>Plantation location<input name="place" required></label>
 <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required></label>
 <label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" required></label>
@@ -41,8 +42,8 @@ svg{width:100%;height:340px;background:var(--card);border:1px solid var(--line);
 <div class="row"><button class="p">Save plantation</button><button type="button" id="gps">📍 Use my GPS location</button><button type="button" id="cancel">Clear form</button></div>
 <p class="mut">You can type coordinates, use GPS, or click a point on the Map tab.</p></form></section>
 
-<section id="map"><h2>Plantation map</h2><svg id="svg" viewBox="0 0 600 340" role="img" aria-label="Plantation locations by coordinates"></svg>
-<p class="mut">Coordinate map (not a street map). Tap a tree for details, or tap empty space to register a plantation there.</p><div id="info" class="box">No tree selected.</div></section>
+<section id="map"><h2>Plantation map</h2><svg id="svg" viewBox="0 0 600 340" role="group" aria-label="Plantation locations by coordinates"></svg>
+<p class="mut">Coordinate map (not a street map). Tap a tree for details, or tap empty space to register a plantation there.</p><div id="info" class="box" aria-live="polite">No tree selected.</div></section>
 
 <section id="monitor"><h2>Tree monitoring</h2><div id="mon" class="grid"></div></section>
 
@@ -61,7 +62,7 @@ let data,edit=null;try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('This browser could not save. Changes last until you close the page.')}render()};
 let t;function toast(m){const e=$('#msg');e.textContent=m;e.style.display='block';clearTimeout(t);t=setTimeout(()=>e.style.display='none',3500)}
 const tabs={dashboard:'📊 Dashboard',register:'🌱 Register',map:'🗺️ Map',monitor:'💧 Monitor',records:'📋 Records',reports:'📄 Reports'};
-$('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-t="${k}">${v}</button>`).join('');
+$('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-t="${k}" aria-controls="${k}">${v}</button>`).join('');
 function show(k){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===k));document.querySelectorAll('nav button').forEach(b=>b.dataset.t===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 const last=r=>r.log.length?[...r.log].sort().pop():'';
 const due=r=>r.status!=='Lost'&&r.status!=='Mature'&&(!last(r)||last(r)<=day(3));
@@ -86,23 +87,32 @@ box={a:Math.min(...lats)-.01,b:Math.max(...lats)+.01,c:Math.min(...lngs)-.01,d:M
 const X=v=>(v-box.c)/(box.d-box.c)*600,Y=v=>(box.b-v)/(box.b-box.a)*340;
 let h='';for(let i=1;i<6;i++)h+=`<path d="M${i*100} 0V340M0 ${i*60}H600" stroke="var(--line)"/>`;
 h+=`<text x="${X(77.101)}" y="${Y(13.34)}" fill="var(--mut)" text-anchor="middle">Tumakuru city</text><text x="8" y="18" fill="var(--mut)">N ↑</text>`;
-h+=data.map(r=>`<g data-pin="${r.id}" style="cursor:pointer"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="16" fill="var(--g)" opacity=".25"/><text x="${X(r.lng)}" y="${Y(r.lat)+7}" font-size="20" text-anchor="middle">🌳</text><title>${esc(r.place)}</title></g>`).join('');
+h+=data.map(r=>`<g data-pin="${r.id}" role="button" tabindex="0" aria-label="${esc(r.species)}, ${r.count} trees at ${esc(r.place)}" style="cursor:pointer"><circle cx="${X(r.lng)}" cy="${Y(r.lat)}" r="16" fill="var(--g)" opacity=".25"/><text x="${X(r.lng)}" y="${Y(r.lat)+7}" font-size="20" text-anchor="middle">🌳</text><title>${esc(r.place)}</title></g>`).join('');
 $('#svg').innerHTML=h}
-$('#svg').onclick=e=>{const pin=e.target.closest('[data-pin]');if(pin){const r=data.find(x=>x.id==pin.dataset.pin);$('#info').innerHTML=`<b>${esc(r.species)}</b>, ${r.count} trees<br>${esc(r.place)} (${r.lat}, ${r.lng})<br>${r.status}, planted ${r.date}`;return}
+function showPin(pin){const r=data.find(x=>x.id==pin.dataset.pin);if(!r)return;$('#info').innerHTML=`<b>${esc(r.species)}</b>, ${r.count} trees<br>${esc(r.place)} (${r.lat}, ${r.lng})<br>${r.status}, planted ${r.date}`}
+$('#svg').onclick=e=>{const pin=e.target.closest('[data-pin]');if(pin){showPin(pin);return}
 const s=$('#svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
-clear();f.lat.value=(box.b-p.y/340*(box.b-box.a)).toFixed(5);f.lng.value=(box.c+p.x/600*(box.d-box.c)).toFixed(5);show('register');toast('Location picked from the map')};
-function clear(){edit=null;f.reset();f.date.value=day(0);$('#ftitle').textContent='Register a plantation'}
+clear();f.lat.value=(box.b-p.y/340*(box.b-box.a)).toFixed(5);f.lng.value=(box.c+p.x/600*(box.d-box.c)).toFixed(5);f.lat.setCustomValidity('');f.lng.setCustomValidity('');show('register');toast('Location picked from the map')};
+$('#svg').onkeydown=e=>{const pin=e.target.closest('[data-pin]');if(pin&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showPin(pin)}};
+function updateAliveLimit(){f.count.setCustomValidity('');if(f.count.value)f.alive.max=f.count.value;else f.alive.removeAttribute('max');f.alive.setCustomValidity(f.alive.value&&+f.alive.value>+f.count.value?'Surviving trees cannot exceed trees planted.':'')}
+f.count.oninput=updateAliveLimit;f.alive.oninput=updateAliveLimit;
+f.lat.oninput=()=>f.lat.setCustomValidity('');f.lng.oninput=()=>f.lng.setCustomValidity('');
+function clear(){edit=null;f.reset();f.date.value=day(0);updateAliveLimit();$('#ftitle').textContent='Register a plantation'}
 $('#cancel').onclick=clear;
 f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));v.species=v.species.trim();v.place=v.place.trim();v.count=+v.count;v.alive=v.status==='Lost'?0:v.alive===''?v.count:+v.alive;v.lat=+v.lat;v.lng=+v.lng;
-if(!v.species||!v.place)return toast('Enter a species and a location.');if(v.alive>v.count)return toast('Surviving trees cannot exceed trees planted.');
+if(!Number.isSafeInteger(v.count)||v.count<1){f.count.setCustomValidity('Enter a whole number of at least one tree.');f.count.reportValidity();return}
+if(!Number.isSafeInteger(v.alive)||v.alive<0||v.alive>v.count){f.alive.setCustomValidity('Enter a whole number from zero to the number planted.');f.alive.reportValidity();return}
+if(!Number.isFinite(v.lat)||v.lat< -90||v.lat>90){f.lat.setCustomValidity('Enter a latitude from -90 to 90.');f.lat.reportValidity();return}
+if(!Number.isFinite(v.lng)||v.lng< -180||v.lng>180){f.lng.setCustomValidity('Enter a longitude from -180 to 180.');f.lng.reportValidity();return}
+if(!v.species||!v.place||!v.date)return toast('Enter a species, location, and plantation date.');
 if(edit)Object.assign(data.find(r=>r.id===edit),v);else data.push({...v,id:Date.now(),log:[]});clear();save();toast('Plantation saved');show('records')};
 $('#gps').onclick=()=>{const fail=()=>toast('GPS is unavailable or blocked. Type the coordinates or tap the map.');if(!navigator.geolocation)return fail();toast('Asking for location permission…');
-navigator.geolocation.getCurrentPosition(p=>{f.lat.value=p.coords.latitude.toFixed(5);f.lng.value=p.coords.longitude.toFixed(5);toast('GPS location added')},fail,{timeout:10000,enableHighAccuracy:true})};
+navigator.geolocation.getCurrentPosition(p=>{f.lat.value=p.coords.latitude.toFixed(5);f.lng.value=p.coords.longitude.toFixed(5);f.lat.setCustomValidity('');f.lng.setCustomValidity('');toast('GPS location added')},fail,{timeout:10000,enableHighAccuracy:true})};
 let armed;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
 if(x.t)show(x.t);
 if(x.water){const r=data.find(r=>r.id==x.water);r.log.push(day(0));save();toast('Watering recorded')}
-if(x.edit){const r=data.find(r=>r.id==x.edit);clear();edit=r.id;for(const k of ['species','count','alive','place','lat','lng','date','status'])f[k].value=r[k];$('#ftitle').textContent='Update plantation';show('register')}
+if(x.edit){const r=data.find(r=>r.id==x.edit);clear();edit=r.id;for(const k of ['species','count','alive','place','lat','lng','date','status'])f[k].value=r[k];updateAliveLimit();$('#ftitle').textContent='Update plantation';show('register')}
 if(x.del){if(armed!==x.del){armed=x.del;b.textContent='Tap again to delete';return}data=data.filter(r=>r.id!=x.del);if(edit==x.del)clear();save();toast('Record deleted')}});
 document.addEventListener('change',e=>{const id=e.target.dataset.status;if(!id)return;const r=data.find(r=>r.id==id);r.status=e.target.value;if(r.status==='Lost')r.alive=0;save();toast('Status updated')});
 $('#q').oninput=$('#fs').onchange=table;
